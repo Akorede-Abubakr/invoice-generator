@@ -1,0 +1,67 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/figtree';
+
+/* Palette: a duplicate invoice book. White top sheet, canary and pink copies, green cover. */
+@theme {
+  --font-sans: 'Figtree Variable', 'Segoe UI', sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', sans-serif;
+  --color-ink: #12241f;
+  --color-muted: #4d5f59;
+  --color-line: #c6d3ce;
+  --color-field: #788a83;
+  --color-mist: #eaf1ee;
+  --color-brand: #17594a;
+  --color-cover: #0f4639;
+  --color-canary: #ffe28a;
+  --color-canary-deep: #f7d25f;
+  --color-rose: #f6b9c4;
+  --color-error: #a32920;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@layer base {
+  html { color-scheme: light; scroll-padding-block: 7rem 2rem; scrollbar-color: var(--color-field) var(--color-mist); }
+  body { @apply bg-mist font-sans text-ink antialiased; }
+  #root { @apply flex min-h-dvh flex-col; }
+  h1, h2, h3 { @apply font-display text-balance; }
+  h1, h2 { letter-spacing: -0.025em; }
+  p { @apply text-pretty; }
+  button, summary, select { cursor: pointer; }
+  button:disabled { cursor: default; }
+  ::selection { background: var(--color-canary); color: var(--color-ink); }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  input, select, textarea { caret-color: var(--color-brand); }
+}
+
+@utility shell { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
+
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full px-6 font-semibold
+    transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-60;
+}
+@utility btn-canary { @apply btn bg-canary text-ink hover:bg-canary-deep; }
+@utility btn-brand { @apply btn bg-brand text-white hover:bg-cover; }
+/* Takes its color from the surface it sits on. */
+@utility btn-line { @apply btn border border-current hover:bg-current/10; }
+@utility text-link { @apply font-semibold underline decoration-1 underline-offset-4 hover:decoration-2; }
+@utility control {
+  @apply min-h-12 w-full rounded-lg border border-field bg-white px-3.5 text-base text-ink
+    placeholder:text-muted focus-visible:outline-brand aria-invalid:border-error;
+}
+/* An editable value on the paper itself. */
+@utility on-paper {
+  @apply min-h-9 rounded-sm border-b border-dashed border-field bg-transparent px-1
+    placeholder:text-muted hover:bg-mist focus-visible:bg-mist focus-visible:outline-offset-0 focus-visible:outline-brand;
+}
+
+.print-root { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  body { background: #fff; }
+  body:has(> .print-root) #root { display: none; }
+  .print-root { display: block; padding: 4mm; } /* room for the tilted stamp */
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition-property: color, background-color, border-color, opacity !important; }
+}

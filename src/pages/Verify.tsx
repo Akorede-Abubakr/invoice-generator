@@ -104,7 +104,7 @@ function Found({ receipt: { vendor, document: doc, issuedAt } }: { receipt: Issu
         </section>
         <PhotoGrid urls={doc.photos.map(photoUrl)} />
         <p className="text-muted">
-          {vendor.name} has used Invoice &amp; Receipt Generator since {new Date(vendor.since).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}. Vendors enter their own business name. We confirm their email address, but we don’t check company registration.
+          {vendor.name} has used Invoice &amp; Receipt Generator since {new Date(vendor.since).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}. Vendors enter their own details, and we don’t check them or their company registration.
         </p>
       </div>
     </>

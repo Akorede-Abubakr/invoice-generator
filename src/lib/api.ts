@@ -7,7 +7,7 @@ export type ApiReply<T> = { ok: true; data: T } | { ok: false; status: number; e
 
 /** Calls the Express server. A `body` is posted, always as the signed-in user. */
 export async function callApi<T>(path: string, { body, asUser = body !== undefined }: { body?: object; asUser?: boolean } = {}): Promise<ApiReply<T>> {
-  const init: RequestInit = { signal: AbortSignal.timeout(20_000) }
+  const init: RequestInit = { signal: AbortSignal.timeout(60_000) } // a sleeping host can need most of a minute to wake
   if (asUser) {
     // Read the token now: it may have been refreshed since the page loaded.
     const { data } = await supabase.auth.getSession()

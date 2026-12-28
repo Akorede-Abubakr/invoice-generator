@@ -1,15 +1,16 @@
 import { useRef, useState } from 'react'
-import { validateProfile, type AccountType, type ProfileErrors, type ProfileValues } from '../lib/profile'
+import { validateProfile, type ProfileErrors, type ProfileValues } from '../lib/profile'
 
-export function useProfileForm(initial: { accountType?: AccountType; fullName?: string }) {
+export function useProfileForm(initial: Partial<ProfileValues>) {
   const formRef = useRef<HTMLFormElement>(null)
   const [values, setValues] = useState<ProfileValues>({
-    accountType: initial.accountType ?? '',
-    fullName: initial.fullName ?? '',
+    accountType: '',
+    fullName: '',
     organizationName: '',
     teamSize: '',
     country: '',
     phone: '',
+    ...initial,
   })
   const [submitted, setSubmitted] = useState(false)
   // Once a submit has failed, errors clear as each field is fixed.

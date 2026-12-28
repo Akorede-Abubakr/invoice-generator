@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Field, FormMessage, GoogleButton, PasswordInput } from '../components/form'
+import { Field, FormMessage, GoogleButton, OrDivider, PasswordInput } from '../components/form'
 import { ProfileFields } from '../components/ProfileFields'
 import { useProfileForm } from '../hooks/useProfileForm'
 import { toMetadata } from '../lib/profile'
@@ -13,7 +13,7 @@ export default function Register() {
   const [params] = useSearchParams()
   const type = params.get('type')
   const profile = useProfileForm({
-    accountType: type === 'individual' || type === 'organization' ? type : undefined,
+    accountType: type === 'individual' || type === 'organization' ? type : '',
   })
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -50,10 +50,8 @@ export default function Register() {
     <section className="shell max-w-2xl py-12 sm:py-16">
       <h1 className="text-4xl font-bold sm:text-5xl">Create your account</h1>
       <p className="mt-3 text-lg text-muted">Already have one? <Link to="/sign-in" className="text-link text-brand">Sign in</Link></p>
-      <div className="mt-8"><GoogleButton label="Sign up with Google" disabled={pending} run={run} /></div>
-      <p className="mt-3 text-muted">With Google, we’ll ask for your business details next.</p>
 
-      <form ref={profile.formRef} onSubmit={handleSubmit} noValidate className="mt-8 grid gap-6 border-t border-ink/30 pt-8">
+      <form ref={profile.formRef} onSubmit={handleSubmit} noValidate className="mt-8 grid gap-6">
         <ProfileFields values={profile.values} errors={profile.errors} onChange={profile.setValues} />
         <Field label="Email" error={showErrors ? emailError : undefined}>
           {(props) => <input {...props} className="control" type="email" name="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />}
@@ -64,6 +62,9 @@ export default function Register() {
         <FormMessage message={message} />
         <button type="submit" className="btn-brand" disabled={pending}>{pending ? 'Creating your account…' : 'Create account'}</button>
       </form>
+      <OrDivider />
+      <GoogleButton label="Sign up with Google" disabled={pending} run={run} />
+      <p className="mt-3 text-center text-muted">With Google, we’ll ask for your business details next.</p>
     </section>
   )
 }

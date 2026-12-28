@@ -42,6 +42,10 @@ function parsePhone(phone: string, country: CountryCode) {
 export const formatPhone = (phone: string, country: CountryCode | '') =>
   (country && parsePhone(phone, country)?.formatNational()) || phone
 
+/** Takes a saved number such as +2348031234567 and adds the spacing. */
+export const internationalPhone = (phone: string) =>
+  parsePhoneNumberFromString(phone)?.formatInternational() ?? phone
+
 export function validateProfile(values: ProfileValues): ProfileErrors {
   const errors: ProfileErrors = {}
   if (!values.accountType) errors.accountType = 'Choose individual or organization.'

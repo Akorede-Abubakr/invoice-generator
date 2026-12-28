@@ -6,7 +6,7 @@ export function FormMessage({ message }: { message: Message | null }) {
   if (!message) return null
   const isError = message.kind === 'error'
   return (
-    <p role={isError ? 'alert' : 'status'} className={`rounded-lg px-4 py-3 wrap-anywhere ${isError ? 'bg-[#fcefed] text-error' : 'bg-canary text-ink'}`}>
+    <p role={isError ? 'alert' : 'status'} className={`rounded-lg px-4 py-3 wrap-anywhere ${isError ? 'bg-error-tint text-error' : 'bg-band-canary text-ink'}`}>
       {message.text}
     </p>
   )
@@ -66,5 +66,13 @@ export function GoogleButton({ label, disabled, run }: {
       </svg>
       {label}
     </button>
+  )
+}
+
+export function OrDivider() {
+  return (
+    <div className="my-6 flex items-center gap-4 text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+      or
+    </div>
   )
 }

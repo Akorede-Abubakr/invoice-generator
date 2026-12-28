@@ -2,7 +2,8 @@
 @import '@fontsource-variable/bricolage-grotesque';
 @import '@fontsource-variable/figtree';
 
-/* Palette: a duplicate invoice book. White top sheet, canary and pink copies, green cover. */
+/* Palette: a duplicate invoice book. White top sheet, canary and pink copies, green cover.
+   canary, rose and press (the ink on them) are the same in both themes; the rest switch below. */
 @theme {
   --font-sans: 'Figtree Variable', 'Segoe UI', sans-serif;
   --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', sans-serif;
@@ -10,26 +11,75 @@
   --color-muted: #4d5f59;
   --color-line: #c6d3ce;
   --color-field: #788a83;
-  --color-mist: #eaf1ee;
+  --color-press: #12241f;
+  --color-page: #ffffff;
+  --color-surface: #ffffff;
+  --color-tint: #e9f6f0;
+  --color-brand-fill: #17594a;
+  --color-band-canary: #ffe28a;
+  --color-band-rose: #f6b9c4;
+  --color-error-tint: #fcefed;
   --color-brand: #17594a;
   --color-cover: #0f4639;
   --color-canary: #ffe28a;
   --color-canary-deep: #f7d25f;
   --color-rose: #f6b9c4;
   --color-error: #a32920;
+  /* Chart colors, checked for contrast and color blindness on each theme's page color. */
+  --color-chart-invoice: #007a60;
+  --color-chart-receipt: #b8860b;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+/* Also set on paper documents, which keep the light palette inside a dark page. */
+[data-theme='light'] {
+  color-scheme: light;
+  --color-ink: #12241f;
+  --color-muted: #4d5f59;
+  --color-line: #c6d3ce;
+  --color-field: #788a83;
+  --color-page: #ffffff;
+  --color-surface: #ffffff;
+  --color-tint: #e9f6f0;
+  --color-brand: #17594a;
+  --color-brand-fill: #17594a;
+  --color-band-canary: #ffe28a;
+  --color-band-rose: #f6b9c4;
+  --color-error: #a32920;
+  --color-error-tint: #fcefed;
+  --color-chart-invoice: #007a60;
+  --color-chart-receipt: #b8860b;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-ink: #ecf5f1;
+  --color-muted: #a5bab2;
+  --color-line: #2a453c;
+  --color-field: #6f8a80;
+  --color-page: #0a1915;
+  --color-surface: #122820;
+  --color-tint: #1b3a30;
+  --color-brand: #86d6bb;
+  --color-brand-fill: #1f7560;
+  --color-band-canary: #42380f;
+  --color-band-rose: #4b2731;
+  --color-error: #ffb3a8;
+  --color-error-tint: #46201c;
+  --color-chart-invoice: #1fa283;
+  --color-chart-receipt: #c98f0a;
+}
+
 @layer base {
-  html { color-scheme: light; scroll-padding-block: 7rem 2rem; scrollbar-color: var(--color-field) var(--color-mist); }
-  body { @apply bg-mist font-sans text-ink antialiased; }
+  [data-theme='dark'] img[src='/favicon.svg'] { filter: brightness(1.7); }
+  html { scroll-padding-block: 7rem 2rem; scrollbar-color: var(--color-field) var(--color-page); }
+  body { @apply bg-page font-sans text-ink antialiased; }
   #root { @apply flex min-h-dvh flex-col; }
   h1, h2, h3 { @apply font-display text-balance; }
   h1, h2 { letter-spacing: -0.025em; }
   p { @apply text-pretty; }
   button, summary, select { cursor: pointer; }
   button:disabled { cursor: default; }
-  ::selection { background: var(--color-canary); color: var(--color-ink); }
+  ::selection { background: var(--color-canary); color: var(--color-press); }
   :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
   input, select, textarea { caret-color: var(--color-brand); }
 }
@@ -38,26 +88,27 @@
 
 @utility btn {
   @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full px-6 font-semibold
-    transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-60;
+    transition-[background-color,filter,transform] duration-150 active:scale-[0.98] disabled:opacity-60;
 }
-@utility btn-canary { @apply btn bg-canary text-ink hover:bg-canary-deep; }
-@utility btn-brand { @apply btn bg-brand text-white hover:bg-cover; }
+@utility btn-canary { @apply btn bg-canary text-press hover:bg-canary-deep; }
+@utility btn-brand { @apply btn bg-brand-fill text-white hover:brightness-90; }
 /* Takes its color from the surface it sits on. */
 @utility btn-line { @apply btn border border-current hover:bg-current/10; }
 @utility text-link { @apply font-semibold underline decoration-1 underline-offset-4 hover:decoration-2; }
 @utility control {
-  @apply min-h-12 w-full rounded-lg border border-field bg-white px-3.5 text-base text-ink
+  @apply min-h-12 w-full rounded-lg border border-field bg-surface px-3.5 text-base text-ink
     placeholder:text-muted focus-visible:outline-brand aria-invalid:border-error;
 }
 /* An editable value on the paper itself. */
 @utility on-paper {
   @apply min-h-9 rounded-sm border-b border-dashed border-field bg-transparent px-1
-    placeholder:text-muted hover:bg-mist focus-visible:bg-mist focus-visible:outline-offset-0 focus-visible:outline-brand;
+    placeholder:text-muted hover:bg-brand/10 focus-visible:bg-brand/10 focus-visible:outline-offset-0 focus-visible:outline-brand;
 }
 
 .print-root { display: none; }
 @media print {
   @page { margin: 14mm; }
+  html { color-scheme: light; }
   body { background: #fff; }
   body:has(> .print-root) #root { display: none; }
   .print-root { display: block; padding: 4mm; } /* room for the tilted stamp */

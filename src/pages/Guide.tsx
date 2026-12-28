@@ -4,7 +4,7 @@ import { Icon } from '../components/Icon'
 import { PageIntro } from '../components/PageIntro'
 
 const SHEETS = [
-  { title: 'Invoice', tone: 'bg-white lg:-rotate-1', lead: 'Asks for money. Send it before you’re paid.', points: [
+  { title: 'Invoice', tone: 'bg-white ring-1 ring-line lg:-rotate-1', lead: 'Asks for money. Send it before you’re paid.', points: [
     'A number, so you can both refer to it', 'Your name and your customer’s', 'What you sold, with quantities and prices', 'The amount due and the date it’s due',
   ] },
   { title: 'Receipt', tone: 'bg-canary lg:rotate-1', lead: 'Proves money changed hands. Give it after you’re paid.', points: [
@@ -25,7 +25,7 @@ export default function Guide({ user }: { user?: User }) {
       <PageIntro title="Invoice or receipt?">An invoice asks for payment. A receipt confirms it. Most sales need both, in that order.</PageIntro>
       <section className="shell grid gap-8 py-14 sm:py-20 md:grid-cols-2 lg:gap-14">
         {SHEETS.map(({ title, tone, lead, points }) => (
-          <article key={title} className={`rounded-sm p-7 shadow-[0_18px_40px_-22px_rgb(7_35_28/0.5)] sm:p-10 ${tone}`}>
+          <article key={title} data-theme="light" className={`rounded-sm text-ink p-7 shadow-[0_18px_40px_-22px_rgb(7_35_28/0.5)] sm:p-10 ${tone}`}>
             <h2 className="text-4xl font-bold">{title}</h2>
             <p className="mt-3 text-xl">{lead}</p>
             <h3 className="mt-8 text-lg font-bold">What goes on it</h3>
@@ -35,7 +35,7 @@ export default function Guide({ user }: { user?: User }) {
           </article>
         ))}
       </section>
-      <section className="bg-white">
+      <section className="border-t border-line">
         <div className="shell py-14 sm:py-20">
           <h2 className="text-3xl font-bold sm:text-4xl">Which one do you need now?</h2>
           <dl className="mt-8 border-t border-ink/30 text-lg">

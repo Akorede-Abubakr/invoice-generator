@@ -1,0 +1,1 @@
+import{n}from"./rolldown-runtime-Dl_DZoUm.js";import{tn as t}from"./index-DLA5OJKA.js";var e=n(t(),1);function r(n=null){let[t,r]=e.useState(!1),[i,a]=e.useState(n);return{pending:t,message:i,run:async function(n){r(!0),a(null);try{a(await n())}catch{a({kind:`error`,text:`We couldn't reach the server. Check your connection and try again.`})}finally{r(!1)}}}}export{r as t};

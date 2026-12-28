@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { NAV } from '../lib/nav'
 import { Icon } from './Icon'
+import { ThemeToggle } from './ThemeToggle'
 import { UserMenu } from './UserMenu'
 
 export function Header({ user }: { user?: User }) {
@@ -24,12 +25,12 @@ export function Header({ user }: { user?: User }) {
   }, [open])
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-white">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-canary focus:p-3">Skip to content</a>
+    <header className="sticky top-0 z-30 border-b border-line bg-page">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-canary focus:text-press focus:p-3">Skip to content</a>
       <div className="shell flex min-h-17 items-center justify-between gap-4">
         <Link to="/" className="flex items-center gap-2.5 font-display leading-tight font-bold">
           <img src="/favicon.svg" alt="" width="30" height="30" />
-          <span className="max-w-40 sm:max-w-none lg:max-w-40 xl:max-w-none">Invoice &amp; Receipt Generator</span>
+          <span className={`max-w-40 sm:max-w-none lg:max-w-40 xl:max-w-none ${user ? 'max-[26rem]:sr-only' : ''}`}>Invoice &amp; Receipt Generator</span>
         </Link>
 
         <nav aria-label="Main" className="hidden lg:block">
@@ -51,7 +52,8 @@ export function Header({ user }: { user?: User }) {
           </ul>
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
+          <ThemeToggle />
           {user ? (
             <>
               <Link to="/dashboard" className="hidden px-3 py-2.5 font-semibold hover:text-brand sm:block">Workspace</Link>
@@ -63,14 +65,14 @@ export function Header({ user }: { user?: User }) {
               <Link to="/register" className="btn-brand hidden min-h-11 px-5 sm:inline-flex">Create account</Link>
             </>
           )}
-          <button id="menu-button" type="button" className="grid size-11 place-items-center rounded-full hover:bg-mist lg:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpenOn(open ? null : pathname)}>
+          <button id="menu-button" type="button" className="grid size-11 place-items-center rounded-full hover:bg-tint lg:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpenOn(open ? null : pathname)}>
             <Icon name={open ? 'close' : 'menu'} className="size-6" />
           </button>
         </div>
       </div>
 
       {open && (
-        <nav id="mobile-menu" aria-label="Main" className="absolute inset-x-0 top-full max-h-[calc(100dvh-4.25rem)] overflow-y-auto border-b border-line bg-white transition-[opacity,transform] duration-200 ease-out lg:hidden starting:-translate-y-2 starting:opacity-0">
+        <nav id="mobile-menu" aria-label="Main" className="absolute inset-x-0 top-full max-h-[calc(100dvh-4.25rem)] overflow-y-auto border-b border-line bg-page transition-[opacity,transform] duration-200 ease-out lg:hidden starting:-translate-y-2 starting:opacity-0">
           <ul className="shell grid py-3 text-lg font-medium">
             {[...NAV, ...(user ? [{ to: '/dashboard', label: 'Workspace' }] : [{ to: '/sign-in', label: 'Sign in' }])].map(({ to, label }) => (
               <li key={to}>

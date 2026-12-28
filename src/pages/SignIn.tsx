@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
-import { Field, FormMessage, GoogleButton, PasswordInput } from '../components/form'
+import { Field, FormMessage, GoogleButton, OrDivider, PasswordInput } from '../components/form'
 import { useAuthAction } from '../hooks/useAuthAction'
 import { supabase } from '../lib/supabase'
 
@@ -31,8 +31,9 @@ export default function SignIn() {
         </Field>
         <FormMessage message={message} />
         <button type="submit" className="btn-brand" disabled={pending}>{pending ? 'Please wait…' : 'Sign in'}</button>
-        <GoogleButton label="Sign in with Google" disabled={pending} run={run} />
       </form>
+      <OrDivider />
+      <GoogleButton label="Sign in with Google" disabled={pending} run={run} />
       <p className="mt-8">New here? <Link to="/register" className="text-link text-brand">Create an account</Link></p>
     </section>
   )

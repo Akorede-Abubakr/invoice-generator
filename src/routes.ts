@@ -6,9 +6,14 @@ export const PAGE_TITLES = {
   '/business': "Who it's for",
   '/guide': 'Invoice or receipt?',
   '/faq': 'Questions and answers',
+  '/verify': 'Check a receipt',
   '/register': 'Create your account',
   '/sign-in': 'Sign in',
-  '/dashboard': 'Your workspace',
+  '/dashboard': 'Dashboard',
+  '/dashboard/profile': 'Your profile',
+  '/dashboard/invoice': 'New invoice',
+  '/dashboard/receipt': 'New receipt',
+  '/dashboard/settings': 'Settings',
 } as const
 
 export type PagePath = keyof typeof PAGE_TITLES

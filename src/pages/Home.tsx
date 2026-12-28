@@ -1,4 +1,3 @@
-import type { User } from '@supabase/supabase-js'
 import { Link } from 'react-router'
 import { Closing } from '../components/Closing'
 import { DocumentPad } from '../components/DocumentPad'
@@ -11,7 +10,7 @@ const STEPS = [
   { title: 'Mark it as paid', text: 'When the money arrives, the same details become a receipt. Nothing to type twice.' },
 ]
 
-export default function Home({ user }: { user?: User }) {
+export default function Home() {
   return (
     <>
       <section className="overflow-hidden bg-cover text-white">
@@ -20,12 +19,12 @@ export default function Home({ user }: { user?: User }) {
             <h1 className="text-[clamp(2.6rem,6vw,4.75rem)] leading-none font-bold">Write the invoice once. The receipt is ready when they pay.</h1>
             <p className="mt-6 max-w-[46ch] text-lg sm:text-xl">Invoices and receipts for people who work alone and organizations with staff. This one is live: change anything on it, then mark it as paid.</p>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-              <Link to={user ? '/dashboard' : '/register'} className="btn-canary">{user ? 'Open your workspace' : 'Create your account'}</Link>
+              <Link to="/register" className="btn-canary">Create your account</Link>
               <Link to="/features" className="text-link py-3">See what it does</Link>
             </div>
           </div>
           <section aria-label="Sample invoice you can edit" className="flex min-w-0 lg:justify-end">
-            <DocumentPad sample />
+            <DocumentPad />
           </section>
         </div>
       </section>
@@ -36,7 +35,7 @@ export default function Home({ user }: { user?: User }) {
           {STEPS.map(({ title, text }, index) => (
             <li key={title} className="relative md:pr-10">
               <div className="flex items-center gap-4" aria-hidden="true">
-                <span className={`grid size-12 shrink-0 place-items-center rounded-full font-display text-xl font-bold ${['bg-white', 'bg-rose', 'bg-canary'][index]}`}>{index + 1}</span>
+                <span className={`grid size-12 shrink-0 place-items-center rounded-full font-display text-xl font-bold text-press ${['bg-white ring-1 ring-press', 'bg-rose', 'bg-canary'][index]}`}>{index + 1}</span>
                 {index < 2 && <span className="hidden h-px flex-1 bg-field md:block" />}
               </div>
               <h3 className="mt-5 text-2xl font-bold">{title}</h3>
@@ -47,12 +46,12 @@ export default function Home({ user }: { user?: User }) {
       </section>
 
       <section className="grid md:grid-cols-[1fr_1.3fr]">
-        <div className="bg-white px-5 py-14 sm:px-8 md:py-20 md:pl-[max(2rem,calc((100vw-72rem)/2+2rem))]">
+        <div className="border-t border-line bg-page px-5 py-14 sm:px-8 md:py-20 md:pl-[max(2rem,calc((100vw-72rem)/2+2rem))]">
           <h2 className="text-3xl font-bold">On your own</h2>
           <p className="mt-3 max-w-[38ch] text-lg">Freelancers, traders, tutors, repairers. Register as an individual and invoice under your own name.</p>
           <Link to="/register?type=individual" className="text-link mt-6 inline-block py-2 text-brand">Register as an individual</Link>
         </div>
-        <div className="bg-rose px-5 py-14 sm:px-8 md:py-20 md:pl-14">
+        <div className="bg-band-rose px-5 py-14 sm:px-8 md:py-20 md:pl-14">
           <h2 className="text-3xl font-bold sm:text-5xl">With a team</h2>
           <p className="mt-3 max-w-[46ch] text-lg">Shops, agencies, clinics, schools, charities. Register your organization so its name is the one customers see.</p>
           <Link to="/register?type=organization" className="text-link mt-6 inline-block py-2">Register an organization</Link>
@@ -66,7 +65,7 @@ export default function Home({ user }: { user?: User }) {
         </div>
         <Faq items={QUESTIONS.slice(0, 4)} />
       </section>
-      <Closing user={user} />
+      <Closing />
     </>
   )
 }

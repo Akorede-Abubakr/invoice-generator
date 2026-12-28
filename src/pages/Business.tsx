@@ -21,16 +21,16 @@ export default function Business({ user }: { user?: User }) {
           <thead className="max-sm:sr-only">
             <tr className="font-display text-2xl">
               <td />
-              <th scope="col" className="bg-white p-5">Individual</th>
-              <th scope="col" className="bg-rose p-5">Organization</th>
+              <th scope="col" className="bg-tint p-5">Individual</th>
+              <th scope="col" className="bg-band-rose p-5">Organization</th>
             </tr>
           </thead>
           <tbody className="max-sm:grid max-sm:gap-8">
             {ROWS.map(([label, individual, organization]) => (
               <tr key={label} className="align-top max-sm:grid sm:border-t sm:border-ink/20">
                 <th scope="row" className="py-3 pr-5 font-semibold sm:w-1/4 sm:py-5">{label}</th>
-                <td className="bg-white p-4 sm:w-3/8 sm:p-5"><strong className="block sm:hidden">Individual</strong>{individual}</td>
-                <td className="bg-rose p-4 sm:p-5"><strong className="block sm:hidden">Organization</strong>{organization}</td>
+                <td className="bg-tint p-4 sm:w-3/8 sm:p-5"><strong className="block sm:hidden">Individual</strong>{individual}</td>
+                <td className="bg-band-rose p-4 sm:p-5"><strong className="block sm:hidden">Organization</strong>{organization}</td>
               </tr>
             ))}
           </tbody>

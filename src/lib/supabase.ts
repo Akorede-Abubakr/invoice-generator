@@ -24,6 +24,12 @@ export const returnedSignedIn =
 
 export const redirectError = takeRedirectError()
 
+// Where the browser keeps the sign-in.
+const storageKey = url ? `sb-${new URL(url).hostname.split('.')[0]}-auth-token` : 'auth-token'
+
+/** True when the visitor is probably signed in, before the session has loaded. */
+export const expectsSession = returnedSignedIn || window.localStorage.getItem(storageKey) !== null
+
 // createClient throws on empty values. App shows a setup notice instead of using
 // this client when the environment is not configured.
-export const supabase = createClient(url || 'http://localhost', key || 'not-configured')
+export const supabase = createClient(url || 'http://localhost', key || 'not-configured', { auth: { storageKey } })

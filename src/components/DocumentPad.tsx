@@ -1,271 +1,249 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Icon } from './Icon'
+import type { Brand } from '../lib/brand'
+import { isoDate, METHODS, nextNumber, receiptNumber, type Doc } from '../lib/document'
+import { cancelInvoice, createInvoice, invoiceProblem, type SavedInvoice } from '../lib/invoices'
+import { issueReceipt, receiptProblem, verifyUrl, type Photo } from '../lib/receipts'
+import { DocumentEditor, ReadOnlyDocument, type Kind } from './DocumentPaper'
+import { FormMessage } from './form'
+import { PhotoField, PhotoGrid } from './ProductPhotos'
 
-type Item = { id: number; description: string; quantity: string; price: string }
-type Doc = {
-  from: string
-  to: string
-  issued: string
-  due: string
-  currency: string
-  taxRate: string
-  method: string
-  items: Item[]
-}
-
-const CURRENCIES = ['USD', 'EUR', 'GBP', 'NGN', 'GHS', 'KES', 'ZAR', 'INR', 'CAD', 'AUD']
-const METHODS = ['Bank transfer', 'Card', 'Cash', 'Mobile money', 'Cheque']
 const EASE_OUT = [0.23, 1, 0.32, 1] as const
+const SHEET = 'relative text-ink rounded-sm p-5 shadow-[0_18px_40px_-18px_rgb(7_35_28/0.55)] sm:p-8 [grid-area:1/1]'
 
-const isoDate = (daysAhead = 0) => {
-  const date = new Date()
-  date.setDate(date.getDate() + daysAhead)
-  // Local calendar date; toISOString alone would give the UTC one.
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
+const SAMPLE_BRAND: Brand = {
+  name: 'Harbour Print',
+  logoUrl: '/sample-logo.svg',
+  contact: ['12 Quay Street', 'hello@harbourprint.example'],
+  payment: 'Example Bank\nHarbour Print\n0123456789',
+  socials: { instagram: 'harbourprint', facebook: 'harbourprint' },
 }
-const showDate = (iso: string) =>
-  iso ? new Date(`${iso}T00:00`).toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'Not set'
+const NO_BRAND: Brand = { name: '', contact: [], payment: '', socials: {} }
 
-const amount = (value: string) => Math.max(0, Number(value) || 0)
-const round = (value: number) => Math.round(value * 100) / 100
-const lineTotal = (item: Item) => round(amount(item.quantity) * amount(item.price))
+// While null, the name and payment follow the saved business information, and the number
+// follows the last one used. Editing them here sets them.
+type Draft = Omit<Doc, 'number' | 'from' | 'payment'> & { number: string | null; from: string | null; payment: string | null }
 
-function totals(doc: Doc) {
-  const subtotal = round(doc.items.reduce((sum, item) => sum + lineTotal(item), 0))
-  const tax = round((subtotal * amount(doc.taxRate)) / 100)
-  return { subtotal, tax, total: round(subtotal + tax) }
-}
+const newDraft = (number: string | null, isSample: boolean): Draft => ({
+  number,
+  from: null,
+  to: isSample ? 'Corner Bakery' : '',
+  issued: isoDate(),
+  due: isoDate(14),
+  paidOn: isoDate(),
+  method: METHODS[0],
+  currency: 'USD',
+  taxRate: '0',
+  payment: null,
+  items: isSample
+    ? [
+        { id: 1, description: 'Menu design', quantity: '1', price: '180' },
+        { id: 2, description: 'Printed menus', quantity: '40', price: '2.5' },
+      ]
+    : [{ id: 1, description: '', quantity: '1', price: '' }],
+})
 
-const money = (value: number, currency: string) =>
-  new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value)
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <dt>{label}</dt>
-      <dd className="tabular-nums">{children}</dd>
-    </div>
-  )
-}
-
-/** A finished document: the receipt on screen, and whichever document is being printed. */
-function ReadOnlyDocument({ doc, paid, still }: { doc: Doc; paid: boolean; still?: boolean }) {
-  const { subtotal, tax, total } = totals(doc)
-  return (
-    <div className="grid gap-6 text-[0.9375rem]">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="font-display text-3xl font-bold">{paid ? 'Receipt' : 'Invoice'}</p>
-          <p>{paid ? 'REC-001, for invoice INV-001' : 'INV-001'}</p>
-        </div>
-        {paid && (
-          <motion.p
-            // Printing captures the first frame, so the stamp must already be there.
-            initial={still ? false : { opacity: 0, scale: 1.35, rotate: -8 }}
-            animate={{ opacity: 1, scale: 1, rotate: -8 }}
-            transition={{ type: 'spring', duration: 0.5, bounce: 0.2, delay: 0.22 }}
-            className="rounded-md border-[3px] border-brand px-3 font-display text-2xl font-extrabold text-brand"
-          >
-            Paid
-          </motion.p>
-        )}
-      </div>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 [&_dd]:font-semibold [&_dd]:wrap-anywhere">
-        <div><dt>From</dt><dd>{doc.from || 'Your business'}</dd></div>
-        <div><dt>{paid ? 'Received from' : 'Bill to'}</dt><dd>{doc.to || 'Your customer'}</dd></div>
-        <div><dt>{paid ? 'Date paid' : 'Issued'}</dt><dd>{showDate(paid ? isoDate() : doc.issued)}</dd></div>
-        <div><dt>{paid ? 'Paid by' : 'Due'}</dt><dd>{paid ? doc.method : showDate(doc.due)}</dd></div>
-      </dl>
-      <table className="w-full border-y border-ink/30">
-        <caption className="sr-only">Items</caption>
-        <thead className="sr-only"><tr><th>Item</th><th>Amount</th></tr></thead>
-        <tbody>
-          {doc.items.map((item) => (
-            <tr key={item.id} className="align-top">
-              <td className="py-2 pr-4 wrap-anywhere">
-                {item.description || 'Item'}
-                <span className="block text-sm">
-                  {amount(item.quantity)} at {money(amount(item.price), doc.currency)}
-                </span>
-              </td>
-              <td className="py-2 text-right tabular-nums">{money(lineTotal(item), doc.currency)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <dl className="ml-auto grid w-full max-w-64 gap-1.5">
-        {tax > 0 && <Row label="Subtotal">{money(subtotal, doc.currency)}</Row>}
-        {tax > 0 && <Row label={`Tax (${amount(doc.taxRate)}%)`}>{money(tax, doc.currency)}</Row>}
-        <div className="font-display text-xl font-bold">
-          <Row label={paid ? 'Amount paid' : 'Amount due'}>{money(total, doc.currency)}</Row>
-        </div>
-      </dl>
-    </div>
-  )
-}
-
-function InvoiceEditor({ doc, onChange }: { doc: Doc; onChange: (doc: Doc) => void }) {
-  const id = useId()
-  const { tax, total } = totals(doc)
-  const set = (patch: Partial<Doc>) => onChange({ ...doc, ...patch })
-  const setItem = (itemId: number, patch: Partial<Item>) =>
-    set({ items: doc.items.map((item) => (item.id === itemId ? { ...item, ...patch } : item)) })
-
-  return (
-    <div className="grid gap-5 text-[0.9375rem]">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="font-display text-3xl font-bold">Invoice</p>
-          <p className="text-muted">INV-001</p>
-        </div>
-        <label className="grid text-sm text-muted">
-          Currency
-          <select className="on-paper text-base text-ink" value={doc.currency} onChange={(e) => set({ currency: e.target.value })}>
-            {CURRENCIES.map((code) => <option key={code}>{code}</option>)}
-          </select>
-        </label>
-      </div>
-
-      <div className="grid grid-cols-2 gap-x-5 gap-y-3 [&_input]:w-full [&_input]:min-w-0 [&_input]:text-base [&_input]:text-ink [&_label]:min-w-0 [&_label]:text-sm [&_label]:text-muted">
-        <label>From<input className="on-paper font-semibold" autoComplete="off" maxLength={80} placeholder="Your business" value={doc.from} onChange={(e) => set({ from: e.target.value })} /></label>
-        <label>Bill to<input className="on-paper font-semibold" autoComplete="off" maxLength={80} placeholder="Your customer" value={doc.to} onChange={(e) => set({ to: e.target.value })} /></label>
-        <label>Issued<input className="on-paper" type="date" value={doc.issued} onChange={(e) => set({ issued: e.target.value })} /></label>
-        <label>Due<input className="on-paper" type="date" min={doc.issued} value={doc.due} onChange={(e) => set({ due: e.target.value })} /></label>
-      </div>
-
-      <div>
-        <div className="hidden grid-cols-[1fr_3rem_5.5rem_2.25rem] gap-2 text-sm text-muted sm:grid" aria-hidden="true">
-          <span>Item</span><span>Qty</span><span>Price</span>
-        </div>
-        <ul>
-          {doc.items.map((item, index) => (
-            <li key={item.id} className="grid grid-cols-[1fr_1fr_2.25rem] gap-x-3 gap-y-1 py-2 sm:grid-cols-[1fr_3rem_5.5rem_2.25rem] sm:gap-x-2 sm:py-1 [&_input]:w-full [&_input]:min-w-0">
-              <input className="on-paper max-sm:col-span-full" aria-label={`Item ${index + 1}`} autoComplete="off" maxLength={120} placeholder="What you sold" value={item.description} onChange={(e) => setItem(item.id, { description: e.target.value })} />
-              <input className="on-paper" placeholder="Qty" aria-label={`Quantity of item ${index + 1}`} type="number" inputMode="decimal" min="0" step="any" value={item.quantity} onChange={(e) => setItem(item.id, { quantity: e.target.value })} />
-              <input className="on-paper" placeholder="Price" aria-label={`Price of item ${index + 1}`} type="number" inputMode="decimal" min="0" step="any" value={item.price} onChange={(e) => setItem(item.id, { price: e.target.value })} />
-              {doc.items.length > 1 && (
-                <button type="button" className="grid size-9 place-items-center rounded-full text-muted hover:bg-mist hover:text-ink" aria-label={`Remove item ${index + 1}`} onClick={() => set({ items: doc.items.filter((i) => i.id !== item.id) })}>
-                  <Icon name="close" className="size-4" />
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-        <button
-          type="button"
-          className="mt-1 flex min-h-10 items-center gap-1.5 font-semibold text-brand hover:underline"
-          onClick={() => set({ items: [...doc.items, { id: Math.max(...doc.items.map((i) => i.id)) + 1, description: '', quantity: '1', price: '' }] })}
-        >
-          <Icon name="plus" className="size-4" /> Add item
-        </button>
-      </div>
-
-      <div className="grid gap-1.5 border-t border-ink/30 pt-3">
-        <div className="flex items-center justify-between gap-4">
-          <label htmlFor={`${id}-tax`}>Tax %</label>
-          <span className="flex items-center gap-4 tabular-nums">
-            <input id={`${id}-tax`} className="on-paper w-16" type="number" inputMode="decimal" min="0" max="100" step="any" value={doc.taxRate} onChange={(e) => set({ taxRate: e.target.value })} />
-            {money(tax, doc.currency)}
-          </span>
-        </div>
-        <p className="flex flex-wrap items-baseline justify-between gap-x-4 font-display text-2xl font-bold">
-          Amount due <output className="tabular-nums">{money(total, doc.currency)}</output>
-        </p>
-      </div>
-    </div>
-  )
-}
-
-const SHEET = 'relative rounded-sm p-5 shadow-[0_18px_40px_-18px_rgb(7_35_28/0.55)] sm:p-8 [grid-area:1/1]'
-
-/** An invoice you fill in. Marking it paid tears it off the pad and leaves the receipt. */
-export function DocumentPad({ from = '', sample = false }: { from?: string; sample?: boolean }) {
+/**
+ * A document you fill in. An invoice marked as paid tears off the pad and leaves its receipt.
+ * In the workspace a document is recorded before it is printed, which locks it; a receipt also
+ * gets its QR code. Without a brand it shows the homepage sample, which records nothing.
+ */
+export function DocumentPad({ brand: ownBrand, userId, kind = 'invoice', suggestedNumber, saved, onStartNew }: {
+  brand?: Brand
+  userId?: string
+  kind?: Kind
+  suggestedNumber?: string
+  /** An invoice created earlier. */
+  saved?: SavedInvoice
+  /** Replaces starting a new document in place. */
+  onStartNew?: () => void
+}) {
+  const defaults = ownBrand ?? SAMPLE_BRAND
   const [paid, setPaid] = useState(false)
   const [printing, setPrinting] = useState(false)
-  const [doc, setDoc] = useState<Doc>(() => ({
-    from: from || (sample ? 'Harbour Print' : ''),
-    to: sample ? 'Corner Bakery' : '',
-    issued: isoDate(),
-    due: isoDate(14),
-    currency: 'USD',
-    taxRate: '0',
-    method: METHODS[0],
-    items: sample
-      ? [
-          { id: 1, description: 'Menu design', quantity: '1', price: '180' },
-          { id: 2, description: 'Printed menus', quantity: '40', price: '2.5' },
-        ]
-      : [{ id: 1, description: '', quantity: '1', price: '' }],
-  }))
-  const number = paid ? 'REC-001' : 'INV-001'
+  const [photos, setPhotos] = useState<Photo[]>([])
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<{ kind: 'error' | 'info'; text: string }>()
+  const setError = (text: string | undefined) => setMessage(text ? { kind: 'error', text } : undefined)
+  const [invoiceId, setInvoiceId] = useState(saved?.id) // set once the invoice is recorded
+  const [askCancel, setAskCancel] = useState(false)
+  // The receipt exactly as it was recorded, whatever changes in Settings afterwards.
+  const [issued, setIssued] = useState<{ qrText: string; doc: Doc; brand: Brand }>()
+  const [draft, setDraft] = useState<Draft>(() => saved?.doc ?? newDraft(null, !ownBrand))
+  const defaultNumber = suggestedNumber ?? (kind === 'receipt' ? 'REC-001' : 'INV-001')
+
+  // Once a visitor types their own name on the sample, the made-up business details must go.
+  const isRenamedSample = !ownBrand && draft.from !== null
+  const brand = issued?.brand ?? (isRenamedSample ? NO_BRAND : defaults)
+  const doc: Doc = issued?.doc ?? { ...draft, number: draft.number ?? defaultNumber, from: draft.from ?? defaults.name, payment: draft.payment ?? brand.payment }
+  const setDoc = (next: Doc) => {
+    setError(undefined)
+    setDraft({
+      ...next,
+      number: next.number === defaultNumber ? null : next.number,
+      from: next.from === defaults.name ? null : next.from,
+      payment: next.payment === brand.payment ? null : next.payment,
+    })
+  }
+
+  const isReceipt = kind === 'receipt' || paid
+  const number = kind === 'invoice' && paid ? receiptNumber(doc.number) : doc.number
+
+  const inWorkspace = userId !== undefined
+  const mustIssue = isReceipt && !issued && inWorkspace
+  const mustCreate = !isReceipt && !invoiceId && inWorkspace
+  const isClosed = saved !== undefined && saved.id === invoiceId && saved.status !== 'unpaid'
+
+  async function create() {
+    const problem = invoiceProblem(doc)
+    if (problem) return setError(problem)
+    setBusy(true)
+    setError(undefined)
+    const reply = await createInvoice(doc)
+    setBusy(false)
+    if (!reply.ok) return setError(reply.error)
+    setDraft(doc) // from here on it no longer follows Settings
+    setInvoiceId(reply.data.id)
+    setMessage({ kind: 'info', text: `Invoice ${doc.number} was created. You’ll find it on your dashboard until it’s paid.` })
+  }
+
+  async function cancel() {
+    if (!invoiceId) return
+    setBusy(true)
+    const reply = await cancelInvoice(invoiceId)
+    setBusy(false)
+    setAskCancel(false)
+    if (!reply.ok) return setError(reply.error)
+    setInvoiceId(undefined)
+    setMessage({ kind: 'info', text: 'Invoice cancelled. You can correct it here and create it again.' })
+  }
+
+  async function issue() {
+    if (!userId) return
+    const problem = receiptProblem(doc)
+    if (problem) return setError(problem)
+    setBusy(true)
+    setError(undefined)
+    const reply = await issueReceipt(doc, number, photos, userId, invoiceId)
+    setBusy(false)
+    if (reply.ok) setIssued({ qrText: verifyUrl(reply.id), doc, brand })
+    else setError(reply.error)
+  }
+
+  function startNew() {
+    if (onStartNew) return onStartNew()
+    setError(undefined)
+    setInvoiceId(undefined)
+    for (const photo of photos) URL.revokeObjectURL(photo.url)
+    setPhotos([])
+    setPaid(false)
+    setIssued(undefined)
+    setDraft(newDraft(nextNumber(doc.number), false))
+  }
 
   useEffect(() => {
     if (!printing) return
+    let cancelled = false
     const title = document.title
     document.title = number // the suggested file name when saving as PDF
     const done = () => setPrinting(false)
     window.addEventListener('afterprint', done)
-    window.print()
+    // The logo has to be decoded first, or it prints as a blank space.
+    const images = [...document.querySelectorAll<HTMLImageElement>('.print-root img')]
+    void Promise.allSettled(images.map((image) => image.decode())).then(() => {
+      if (!cancelled) window.print()
+    })
     return () => {
+      cancelled = true
       window.removeEventListener('afterprint', done)
       document.title = title
     }
   }, [printing, number])
 
+  const photoGrid = <PhotoGrid urls={photos.map((photo) => photo.url)} />
+  const photoSection = mustIssue ? <PhotoField photos={photos} onChange={setPhotos} /> : photoGrid
+
   return (
     <div className="w-full max-w-xl">
-      <div className="relative isolate grid text-ink">
+      <div className="relative isolate grid" inert={busy}>
         <motion.div aria-hidden="true" className="absolute inset-0 -z-10 rounded-sm bg-rose" initial={{ rotate: 0 }} animate={{ rotate: 3.2 }} transition={{ duration: 0.9, delay: 0.25, ease: EASE_OUT }} />
-        <motion.div aria-hidden="true" className="absolute inset-0 -z-10 rounded-sm bg-canary-deep" initial={{ rotate: 0 }} animate={{ rotate: paid ? 0 : -1.8 }} transition={{ duration: 0.9, delay: paid ? 0 : 0.25, ease: EASE_OUT }} />
+        <motion.div aria-hidden="true" className="absolute inset-0 -z-10 rounded-sm bg-canary-deep" initial={{ rotate: 0 }} animate={{ rotate: isReceipt ? 0 : -1.8 }} transition={{ duration: 0.9, delay: isReceipt ? 0 : 0.25, ease: EASE_OUT }} />
         <AnimatePresence initial={false}>
-          {paid ? (
+          {paid || issued ? (
             <motion.div
               key="receipt"
+              data-theme="light"
               className={`${SHEET} z-0 bg-canary`}
               initial={{ opacity: 0, rotate: -1.8 }}
               animate={{ opacity: 1, rotate: 0 }}
               exit={{ opacity: 0, transition: { duration: 0.2, delay: 0.25 } }}
               transition={{ duration: 0.4, ease: EASE_OUT, opacity: { duration: 0.1 } }}
             >
-              <ReadOnlyDocument doc={doc} paid />
+              <ReadOnlyDocument doc={doc} brand={brand} kind={kind} paid photos={photoSection} qrText={issued?.qrText} />
             </motion.div>
           ) : (
             <motion.div
-              key="invoice"
-              className={`${SHEET} z-10 origin-top-left bg-white`}
+              key="editor"
+              data-theme="light"
+              className={`${SHEET} z-10 origin-top-left ${isReceipt ? 'bg-canary' : 'bg-white'}`}
               initial={{ opacity: 0, y: -90, rotate: -7 }}
               animate={{ opacity: 1, y: 0, rotate: 0 }}
               exit={{ opacity: 0, y: -90, rotate: -7, transition: { duration: 0.6, ease: EASE_OUT, opacity: { duration: 0.25, delay: 0.2 } } }}
               transition={{ duration: 0.5, ease: EASE_OUT }}
             >
-              <InvoiceEditor doc={doc} onChange={setDoc} />
+              {invoiceId ? (
+                <ReadOnlyDocument doc={doc} brand={brand} kind={kind} paid={false} />
+              ) : (
+                <DocumentEditor doc={doc} brand={brand} kind={kind} photos={isReceipt && photoSection} onChange={setDoc} />
+              )}
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
-        <button type="button" className={paid ? 'btn-line' : 'btn-canary'} onClick={() => setPaid(!paid)}>
-          {paid ? 'Back to invoice' : 'Mark as paid'}
-        </button>
-        <button type="button" className={paid ? 'btn-canary' : 'btn-line'} onClick={() => setPrinting(true)}>
-          Print or save as PDF
-        </button>
-        {paid && (
+        {mustCreate && <button type="button" className="btn-canary" disabled={busy} onClick={create}>{busy ? 'Creating…' : 'Create invoice'}</button>}
+        {mustIssue && <button type="button" className="btn-canary" disabled={busy} onClick={issue}>{busy ? 'Creating…' : 'Create receipt with QR code'}</button>}
+        {kind === 'invoice' && !issued && !mustCreate && !isClosed && (
+          <button type="button" className={paid ? 'btn-line' : 'btn-canary'} disabled={busy} onClick={() => { setPaid(!paid); setError(undefined); setAskCancel(false) }}>
+            {paid ? 'Back to invoice' : 'Mark as paid'}
+          </button>
+        )}
+        {!mustCreate && !mustIssue && <button type="button" className={isReceipt ? 'btn-canary' : 'btn-line'} onClick={() => setPrinting(true)}>Print or save as PDF</button>}
+        {(issued || (invoiceId && !paid)) && <button type="button" className="btn-line" disabled={busy} onClick={startNew}>{kind === 'receipt' ? 'New receipt' : 'New invoice'}</button>}
+      </div>
+      {paid && !issued && (
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3">
           <label className="flex items-center gap-2">
             Paid by
-            <select className="min-h-11 rounded-lg bg-white px-3 text-ink ring-1 ring-field" value={doc.method} onChange={(e) => setDoc({ ...doc, method: e.target.value })}>
+            <select className="min-h-11 rounded-lg bg-surface px-3 text-ink ring-1 ring-field" disabled={busy} value={doc.method} onChange={(e) => setDraft({ ...draft, method: e.target.value })}>
               {METHODS.map((method) => <option key={method}>{method}</option>)}
             </select>
           </label>
-        )}
-      </div>
-      <p className="sr-only" role="status">{paid ? 'Receipt REC-001 is ready.' : ''}</p>
+          <label className="flex items-center gap-2">
+            Date paid
+            <input type="date" className="min-h-11 rounded-lg bg-surface px-3 text-ink ring-1 ring-field" disabled={busy} value={doc.paidOn} onChange={(e) => setDraft({ ...draft, paidOn: e.target.value })} />
+          </label>
+        </div>
+      )}
+      {mustCreate && <p className="mt-3 text-muted">Check it first. Once created, an invoice can’t be changed, only cancelled.</p>}
+      {mustIssue && <p className="mt-3 text-muted">Check it first. Once created, a receipt can’t be changed.</p>}
+      {isClosed && <p className="mt-3 text-muted">This invoice {saved.status === 'paid' ? 'has been paid' : 'was cancelled'}.</p>}
+      {invoiceId && !paid && !issued && !isClosed && (askCancel ? (
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p>Cancel this invoice? It will no longer count in your totals.</p>
+          <button type="button" className="text-link min-h-11 text-error" disabled={busy} onClick={cancel}>Yes, cancel it</button>
+          <button type="button" className="text-link min-h-11" disabled={busy} onClick={() => setAskCancel(false)}>Keep it</button>
+        </div>
+      ) : (
+        <button type="button" className="text-link mt-3 min-h-11" onClick={() => setAskCancel(true)}>Cancel invoice</button>
+      ))}
+      <div className="mt-4"><FormMessage message={message ?? null} /></div>
+      <p className="sr-only" role="status">{issued ? `Receipt ${number} was created.` : paid ? `Receipt ${number} is ready.` : ''}</p>
 
       {printing && createPortal(
-        <div className="print-root text-black"><ReadOnlyDocument doc={doc} paid={paid} still /></div>,
+        <div data-theme="light" className="print-root text-black"><ReadOnlyDocument doc={doc} brand={brand} kind={kind} paid={isReceipt} still photos={photoGrid} qrText={issued?.qrText} /></div>,
         document.body,
       )}
     </div>

@@ -1,5 +1,5 @@
-import type { CountryCode } from 'libphonenumber-js'
-import { COUNTRIES, findCountry, formatPhone, TEAM_SIZES, type AccountType, type ProfileErrors, type ProfileValues } from '../lib/profile'
+import { findCountry, formatPhone, TEAM_SIZES, type AccountType, type ProfileErrors, type ProfileValues } from '../lib/profile'
+import { CountrySelect, Flag } from './CountrySelect'
 import { Field } from './form'
 
 const TYPES: { value: AccountType; label: string; text: string }[] = [
@@ -21,7 +21,7 @@ export function ProfileFields({ values, errors, onChange }: {
         <legend className="mb-1.5 font-semibold">What kind of business is it?</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           {TYPES.map(({ value, label, text }) => (
-            <label key={value} className="flex cursor-pointer items-center gap-3 rounded-lg border border-field bg-white p-4 transition-colors duration-150 has-checked:border-brand has-checked:bg-canary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
+            <label key={value} className="flex cursor-pointer items-center gap-3 rounded-lg border border-field bg-surface p-4 transition-colors duration-150 has-checked:border-brand has-checked:bg-band-canary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
               <input type="radio" name="accountType" value={value} checked={values.accountType === value} aria-invalid={errors.accountType ? true : undefined} onChange={() => set({ accountType: value })} className="size-5 shrink-0 accent-brand outline-none" />
               <span><strong className="block">{label}</strong>{text}</span>
             </label>
@@ -52,17 +52,13 @@ export function ProfileFields({ values, errors, onChange }: {
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Country" error={errors.country}>
-          {(props) => (
-            <select {...props} className="control" name="country" autoComplete="country" value={values.country} onChange={(e) => set({ country: e.target.value as CountryCode })}>
-              <option value="" disabled>Select your country</option>
-              {COUNTRIES.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
-            </select>
-          )}
+          {(props) => <CountrySelect {...props} value={values.country} onChange={(code) => set({ country: code })} />}
         </Field>
         <Field label="Phone number" error={errors.phone} hint={country ? undefined : 'Your country sets the code.'}>
           {(props) => (
             <div className="flex">
-              <span className="grid min-w-16 place-items-center rounded-l-lg border border-r-0 border-field bg-mist px-3 font-semibold tabular-nums">
+              <span className="flex min-w-16 shrink-0 items-center justify-center gap-2 rounded-l-lg border border-r-0 border-field bg-tint px-3 font-semibold tabular-nums">
+                {country && <Flag code={country.code} />}
                 <span className="sr-only">Country code </span>{country?.dialCode ?? '+'}
               </span>
               <input {...props} className="control rounded-l-none" type="tel" name="phone" autoComplete="tel-national" maxLength={24} value={values.phone} onChange={(e) => set({ phone: e.target.value })} onBlur={() => set({ phone: formatPhone(values.phone, values.country) })} />

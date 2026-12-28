@@ -9,8 +9,7 @@ export type AccountType = 'individual' | 'organization'
 
 export type ProfileValues = {
   accountType: AccountType | ''
-  fullName: string
-  organizationName: string
+  businessName: string
   teamSize: string
   country: CountryCode | ''
   phone: string
@@ -49,11 +48,8 @@ export const internationalPhone = (phone: string) =>
 export function validateProfile(values: ProfileValues): ProfileErrors {
   const errors: ProfileErrors = {}
   if (!values.accountType) errors.accountType = 'Choose individual or organization.'
-  if (!values.fullName.trim()) errors.fullName = 'Enter your full name.'
-  if (values.accountType === 'organization') {
-    if (!values.organizationName.trim()) errors.organizationName = "Enter your organization's name."
-    if (!values.teamSize) errors.teamSize = 'Select how many people work there.'
-  }
+  if (!values.businessName.trim()) errors.businessName = 'Enter your business name.'
+  if (values.accountType === 'organization' && !values.teamSize) errors.teamSize = 'Select how many people work there.'
   const country = findCountry(values.country)
   if (!country) errors.country = 'Select your country.'
   if (!values.phone.trim()) errors.phone = 'Enter your phone number.'
@@ -64,12 +60,10 @@ export function validateProfile(values: ProfileValues): ProfileErrors {
 
 /** Saved as Supabase user metadata. Call after validateProfile returns no errors. */
 export function toMetadata(values: ProfileValues) {
-  const isOrganization = values.accountType === 'organization'
   return {
     account_type: values.accountType,
-    full_name: values.fullName.trim(),
-    organization_name: isOrganization ? values.organizationName.trim() : null,
-    team_size: isOrganization ? values.teamSize : null,
+    organization_name: values.businessName.trim(),
+    team_size: values.accountType === 'organization' ? values.teamSize : null,
     country: values.country,
     phone_number: values.country ? parsePhone(values.phone, values.country)?.number : undefined,
   }

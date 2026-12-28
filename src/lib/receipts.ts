@@ -1,21 +1,19 @@
 import { callApi } from './api'
 import { shrinkImage } from './brand'
-import type { Doc } from './document'
+import { amount, isoDate, type Doc, type Photo } from './document'
 import { sharedFields } from './invoices'
 import { supabase } from './supabase'
 
-export const MAX_PHOTOS = 4
+const MAX_PHOTOS = 20
 const PHOTO_BUCKET = 'receipt-photos'
-
-/** A product photo on the receipt being written. `path` is set once it has been uploaded. */
-export type Photo = { url: string; blob: Blob; path?: string }
 
 export type IssuedReceipt = {
   /** Read from the vendor's account, so it cannot be typed freely on a receipt. */
   vendor: { name: string; logoPath: string | null; since: string }
   issuedAt: string
   document: Pick<Doc, 'number' | 'from' | 'to' | 'paidOn' | 'method' | 'currency' | 'taxRate'> & {
-    items: { description: string; quantity: string; price: string }[]
+    items: { description: string; quantity: string; price: string; photo?: string }[]
+    /** Photos of receipts from before each item had its own. */
     photos: string[]
   }
 }
@@ -38,14 +36,15 @@ export function receiptProblem(doc: Doc): string | undefined {
   if (!doc.number.trim()) return 'Add a receipt number.'
   if (!doc.paidOn) return 'Choose the date it was paid.'
   if (doc.items.some((item) => !item.description.trim())) return 'Give every item a name, or remove the empty ones.'
+  if (doc.items.filter((item) => item.photo).length > MAX_PHOTOS) return `A receipt can have up to ${MAX_PHOTOS} photos. Remove some to continue.`
 }
 
 type IssueReply = { ok: true; id: string } | { ok: false; error: string }
 
-export async function issueReceipt(doc: Doc, number: string, photos: Photo[], userId: string, invoiceId?: string): Promise<IssueReply> {
+export async function issueReceipt(doc: Doc, number: string, userId: string, invoiceId?: string): Promise<IssueReply> {
   const uploads = await Promise.all(
-    photos.map(async (photo) => {
-      if (photo.path) return true // uploaded by an earlier try
+    doc.items.map(async ({ photo }) => {
+      if (!photo?.blob || photo.path) return true // none, or uploaded by an earlier try
       const path = `${userId}/${crypto.randomUUID()}.jpg`
       const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, photo.blob, { contentType: 'image/jpeg' })
       if (!error) photo.path = path
@@ -55,9 +54,38 @@ export async function issueReceipt(doc: Doc, number: string, photos: Photo[], us
   if (uploads.includes(false)) return { ok: false, error: 'The product photos couldn’t be uploaded. Try again, or remove them to continue.' }
 
   const reply = await callApi<{ id: string }>('receipts', {
-    body: { ...sharedFields(doc), number, paidOn: doc.paidOn, method: doc.method, photos: photos.map((photo) => photo.path), invoiceId },
+    body: {
+      ...sharedFields(doc),
+      items: doc.items.map(({ description, quantity, price, photo }) => ({ description, quantity: String(amount(quantity)), price: String(amount(price)), photo: photo?.path })),
+      number, paidOn: doc.paidOn, method: doc.method, invoiceId,
+    },
   })
   return reply.ok ? { ok: true, id: reply.data.id } : reply
 }
 
 export const findReceipt = (id: string) => callApi<IssuedReceipt>(`receipts/${encodeURIComponent(id)}`)
+
+export type ReceiptSummary = { id: string; number: string; customer: string; paidOn: string; total: number; currency: string }
+
+export const listReceipts = (search: string, offset: number) =>
+  callApi<{ receipts: ReceiptSummary[]; hasMore: boolean }>(`receipts?${new URLSearchParams({ search, offset: String(offset) })}`, { asUser: true })
+
+export type SavedReceipt = { id: string; doc: Doc; oldPhotos: string[] }
+
+/** The vendor's own copy of a receipt, which has the customer's full name. */
+export async function openReceipt(id: string) {
+  const reply = await callApi<IssuedReceipt>(`receipts/${encodeURIComponent(id)}/own`, { asUser: true })
+  if (!reply.ok) return reply
+  const { items, photos, ...rest } = reply.data.document
+  const receipt: SavedReceipt = {
+    id,
+    doc: {
+      ...rest,
+      // Only invoices use these.
+      issued: isoDate(), due: isoDate(), payment: '',
+      items: items.map((item, index) => ({ ...item, id: index + 1, photo: item.photo ? { url: photoUrl(item.photo), path: item.photo } : undefined })),
+    },
+    oldPhotos: photos.map(photoUrl),
+  }
+  return { ok: true as const, receipt }
+}

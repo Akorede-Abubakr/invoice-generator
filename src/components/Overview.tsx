@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { isoDate, money, showDate } from '../lib/document'
+import { DEFAULT_CURRENCY, isoDate, money, showDate } from '../lib/document'
 import type { Overview as Data } from '../lib/invoices'
 import { MonthChart } from './MonthChart'
 
@@ -17,7 +17,7 @@ function Stat({ label, value, note }: { label: string; value: string; note: Reac
   )
 }
 
-function ListRow({ to, title, note, amount, tag }: { to: string; title: string; note: string; amount: string; tag?: string }) {
+export function ListRow({ to, title, note, amount, tag }: { to: string; title: string; note: string; amount: string; tag?: string }) {
   return (
     <li className="border-b border-line">
       <Link to={to} className="flex min-h-16 items-center justify-between gap-x-4 px-2 py-2.5 hover:bg-tint">
@@ -61,7 +61,7 @@ export function Overview({ data, error, onRetry }: { data?: Data; error?: string
 
 function Numbers({ data, picked, onPick }: { data: Data; picked?: string; onPick: (currency: string) => void }) {
   const { months, currencies } = data
-  const current = currencies.find((c) => c.currency === picked) ?? currencies[0] ?? { currency: 'USD', received: 0, unpaid: 0, unpaidCount: 0, overdue: 0, overdueCount: 0 }
+  const current = currencies.find((c) => c.currency === picked) ?? currencies[0] ?? { currency: DEFAULT_CURRENCY, received: 0, unpaid: 0, unpaidCount: 0, overdue: 0, overdueCount: 0 }
   const { currency } = current
   const cash = (value: number) => money(value, currency)
   const thisMonth = months[months.length - 1]
@@ -121,12 +121,15 @@ function Numbers({ data, picked, onPick }: { data: Data; picked?: string; onPick
           )}
         </section>
         <section>
-          <h2 className="text-xl font-bold">Latest receipts</h2>
-          <p className="mt-1 text-muted">Open one to see what your customer sees when they scan it.</p>
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-xl font-bold">Latest receipts</h2>
+            {data.receipts > 0 && <Link to="/dashboard/receipts" className="text-link shrink-0">View all</Link>}
+          </div>
+          <p className="mt-1 text-muted">Open one to view it or print it again.</p>
           {data.recentReceipts.length > 0 ? (
             <ul className="mt-3 border-t border-line">
               {data.recentReceipts.map((receipt) => (
-                <ListRow key={receipt.id} to={`/verify?id=${receipt.id}`} title={`${receipt.number}${receipt.customer && `, ${receipt.customer}`}`} note={`Paid ${showDate(receipt.paidOn)}`} amount={money(receipt.total, receipt.currency)} />
+                <ListRow key={receipt.id} to={`/dashboard/receipts?id=${receipt.id}`} title={`${receipt.number}${receipt.customer && `, ${receipt.customer}`}`} note={`Paid ${showDate(receipt.paidOn)}`} amount={money(receipt.total, receipt.currency)} />
               ))}
             </ul>
           ) : (

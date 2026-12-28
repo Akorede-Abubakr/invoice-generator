@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
-import { PhotoGrid } from '../components/ProductPhotos'
+import { ItemPhoto, PhotoGrid } from '../components/ProductPhotos'
 import { logoUrl } from '../lib/brand'
 import { amount, lineTotal, money, showDate, totals } from '../lib/document'
 import { findReceipt, photoUrl, type IssuedReceipt } from '../lib/receipts'
@@ -94,7 +94,10 @@ function Found({ receipt: { vendor, document: doc, issuedAt } }: { receipt: Issu
           <ul className="mt-3">
             {items.map((item) => (
               <li key={item.id} className="flex justify-between gap-4 border-b border-line py-3">
-                <span className="min-w-0 wrap-anywhere">{item.description}<span className="block text-sm text-muted">{amount(item.quantity)} at {money(amount(item.price), doc.currency)}</span></span>
+                <span className="flex min-w-0 items-start gap-3">
+                  {item.photo && <a href={photoUrl(item.photo)} target="_blank" rel="noreferrer" className="shrink-0"><ItemPhoto url={photoUrl(item.photo)} name={item.description} /></a>}
+                  <span className="min-w-0 wrap-anywhere">{item.description}<span className="block text-sm text-muted">{amount(item.quantity)} at {money(amount(item.price), doc.currency)}</span></span>
+                </span>
                 <span className="tabular-nums">{money(lineTotal(item), doc.currency)}</span>
               </li>
             ))}

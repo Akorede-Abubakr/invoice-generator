@@ -3,10 +3,12 @@ import { useId, type ReactNode } from 'react'
 import type { Brand } from '../lib/brand'
 import { amount, CURRENCIES, lineTotal, METHODS, money, receiptNumber, showDate, totals, type Doc, type Item } from '../lib/document'
 import { Icon } from './Icon'
+import { ItemPhoto, PhotoGrid } from './ProductPhotos'
 import { QrCode } from './QrCode'
 import { SocialLinks } from './SocialLinks'
 
 export type Kind = 'invoice' | 'receipt'
+export type PhotoFieldOf = (item: Item, position: number) => ReactNode
 
 function BrandHeader({ brand, name, title, children }: { brand: Brand; name: ReactNode; title: string; children: ReactNode }) {
   return (
@@ -52,14 +54,16 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** A finished document: an invoice's receipt on screen, and whichever document is being printed. */
-export function ReadOnlyDocument({ doc, brand, kind, paid, still, photos, qrText }: {
+export function ReadOnlyDocument({ doc, brand, kind, paid, still, photoField, oldPhotos = [], qrText }: {
   doc: Doc
   brand: Brand
   kind: Kind
   /** True for any receipt, including the one made from an invoice. */
   paid: boolean
   still?: boolean
-  photos?: ReactNode
+  /** Lets the photo of each item still be changed. */
+  photoField?: PhotoFieldOf
+  oldPhotos?: string[]
   /** The address that proves who issued this receipt. */
   qrText?: string
 }) {
@@ -80,18 +84,23 @@ export function ReadOnlyDocument({ doc, brand, kind, paid, still, photos, qrText
         <caption className="sr-only">Items</caption>
         <thead className="sr-only"><tr><th>Item</th><th>Amount</th></tr></thead>
         <tbody>
-          {doc.items.map((item) => (
+          {doc.items.map((item, index) => (
             <tr key={item.id} className="break-inside-avoid align-top">
               <td className="py-2 pr-4 wrap-anywhere">
-                {item.description || 'Item'}
-                <span className="block text-sm">{amount(item.quantity)} at {money(amount(item.price), doc.currency)}</span>
+                <div className="flex items-start gap-3">
+                  {paid && (photoField ? photoField(item, index + 1) : item.photo && <ItemPhoto url={item.photo.url} name={item.description} />)}
+                  <div className="min-w-0">
+                    {item.description || 'Item'}
+                    <span className="block text-sm">{amount(item.quantity)} at {money(amount(item.price), doc.currency)}</span>
+                  </div>
+                </div>
               </td>
               <td className="py-2 text-right tabular-nums">{money(lineTotal(item), doc.currency)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      {photos}
+      <PhotoGrid urls={oldPhotos} />
       <div className="grid break-inside-avoid gap-5 sm:grid-cols-2">
         <div className="max-sm:order-last">
           {!paid && doc.payment.trim() && (
@@ -120,11 +129,11 @@ export function ReadOnlyDocument({ doc, brand, kind, paid, still, photos, qrText
   )
 }
 
-export function DocumentEditor({ doc, brand, kind, photos, onChange }: {
+export function DocumentEditor({ doc, brand, kind, photoField, onChange }: {
   doc: Doc
   brand: Brand
   kind: Kind
-  photos?: ReactNode
+  photoField?: PhotoFieldOf
   onChange: (doc: Doc) => void
 }) {
   const id = useId()
@@ -165,20 +174,23 @@ export function DocumentEditor({ doc, brand, kind, photos, onChange }: {
       </div>
 
       <div>
-        <div className="hidden grid-cols-[1fr_3rem_5.5rem_2.25rem] gap-2 text-sm text-muted sm:grid" aria-hidden="true">
+        <div className={`hidden grid-cols-[1fr_3rem_5.5rem_2.25rem] gap-2 text-sm text-muted sm:grid ${photoField ? 'pl-19' : ''}`} aria-hidden="true">
           <span>Item or service</span><span>Qty</span><span>Price</span>
         </div>
         <ul>
           {doc.items.map((item, index) => (
-            <li key={item.id} className="grid grid-cols-[1fr_1fr_2.25rem] gap-x-3 gap-y-1 py-2 sm:grid-cols-[1fr_3rem_5.5rem_2.25rem] sm:gap-x-2 sm:py-1 [&_input]:w-full [&_input]:min-w-0">
-              <input className="on-paper max-sm:col-span-full" aria-label={`Item ${index + 1}`} autoComplete="off" maxLength={120} placeholder="What you sold" value={item.description} onChange={(e) => setItem(item.id, { description: e.target.value })} />
-              <input className="on-paper" placeholder="Qty" aria-label={`Quantity of item ${index + 1}`} type="number" inputMode="decimal" min="0" step="any" value={item.quantity} onChange={(e) => setItem(item.id, { quantity: e.target.value })} />
-              <input className="on-paper" placeholder="Price" aria-label={`Price of item ${index + 1}`} type="number" inputMode="decimal" min="0" step="any" value={item.price} onChange={(e) => setItem(item.id, { price: e.target.value })} />
-              {doc.items.length > 1 && (
-                <button type="button" className="grid size-9 place-items-center rounded-full text-muted hover:bg-brand/10 hover:text-ink" aria-label={`Remove item ${index + 1}`} onClick={() => set({ items: doc.items.filter((i) => i.id !== item.id) })}>
-                  <Icon name="close" className="size-4" />
-                </button>
-              )}
+            <li key={item.id} className={`flex items-center gap-3 ${photoField ? 'py-2' : 'py-2 sm:py-1'}`}>
+              {photoField?.(item, index + 1)}
+              <div className="grid min-w-0 flex-1 grid-cols-[1fr_1fr_2.25rem] gap-x-3 gap-y-1 sm:grid-cols-[1fr_3rem_5.5rem_2.25rem] sm:gap-x-2 [&_input]:w-full [&_input]:min-w-0">
+                <input className="on-paper max-sm:col-span-full" aria-label={`Item ${index + 1}`} autoComplete="off" maxLength={120} placeholder="What you sold" value={item.description} onChange={(e) => setItem(item.id, { description: e.target.value })} />
+                <input className="on-paper" placeholder="Qty" aria-label={`Quantity of item ${index + 1}`} type="number" inputMode="decimal" min="0" step="any" value={item.quantity} onChange={(e) => setItem(item.id, { quantity: e.target.value })} />
+                <input className="on-paper" placeholder="Price" aria-label={`Price of item ${index + 1}`} type="number" inputMode="decimal" min="0" step="any" value={item.price} onChange={(e) => setItem(item.id, { price: e.target.value })} />
+                {doc.items.length > 1 && (
+                  <button type="button" className="grid size-9 place-items-center rounded-full text-muted hover:bg-brand/10 hover:text-ink" aria-label={`Remove item ${index + 1}`} onClick={() => set({ items: doc.items.filter((i) => i.id !== item.id) })}>
+                    <Icon name="close" className="size-4" />
+                  </button>
+                )}
+              </div>
             </li>
           ))}
         </ul>
@@ -190,8 +202,6 @@ export function DocumentEditor({ doc, brand, kind, photos, onChange }: {
           <Icon name="plus" className="size-4" /> Add item
         </button>
       </div>
-
-      {photos}
 
       <div className="grid gap-x-8 gap-y-4 border-t border-ink/30 pt-3 sm:grid-cols-2">
         {!isReceipt && (

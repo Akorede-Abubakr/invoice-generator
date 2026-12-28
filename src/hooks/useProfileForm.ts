@@ -5,8 +5,7 @@ export function useProfileForm(initial: Partial<ProfileValues>) {
   const formRef = useRef<HTMLFormElement>(null)
   const [values, setValues] = useState<ProfileValues>({
     accountType: '',
-    fullName: '',
-    organizationName: '',
+    businessName: '',
     teamSize: '',
     country: '',
     phone: '',

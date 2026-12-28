@@ -14,8 +14,9 @@ function savedValues(user: User) {
   const country = (findCountry(saved.country ?? '')?.code ?? '') as CountryCode | ''
   return {
     accountType: saved.accountType === 'individual' || saved.accountType === 'organization' ? saved.accountType : '',
-    fullName: saved.fullName ?? '',
-    organizationName: saved.organizationName ?? '',
+    // Individuals used to register with only their own name. A new Google account has one too,
+    // but it isn't a business name.
+    businessName: saved.organizationName ?? (saved.accountType && saved.fullName) ?? '',
     teamSize: saved.teamSize ?? '',
     country,
     phone: formatPhone(saved.phone ?? '', country),

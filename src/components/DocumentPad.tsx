@@ -2,12 +2,12 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Brand } from '../lib/brand'
-import { isoDate, METHODS, nextNumber, receiptNumber, type Doc } from '../lib/document'
+import { DEFAULT_CURRENCY, isoDate, METHODS, nextNumber, receiptNumber, type Doc, type Photo } from '../lib/document'
 import { cancelInvoice, createInvoice, invoiceProblem, type SavedInvoice } from '../lib/invoices'
-import { issueReceipt, receiptProblem, verifyUrl, type Photo } from '../lib/receipts'
-import { DocumentEditor, ReadOnlyDocument, type Kind } from './DocumentPaper'
+import { issueReceipt, receiptProblem, verifyUrl, type SavedReceipt } from '../lib/receipts'
+import { DocumentEditor, ReadOnlyDocument, type Kind, type PhotoFieldOf } from './DocumentPaper'
 import { FormMessage } from './form'
-import { PhotoField, PhotoGrid } from './ProductPhotos'
+import { ItemPhotoField } from './ProductPhotos'
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const
 const SHEET = 'relative text-ink rounded-sm p-5 shadow-[0_18px_40px_-18px_rgb(7_35_28/0.55)] sm:p-8 [grid-area:1/1]'
@@ -33,13 +33,13 @@ const newDraft = (number: string | null, isSample: boolean): Draft => ({
   due: isoDate(14),
   paidOn: isoDate(),
   method: METHODS[0],
-  currency: 'USD',
+  currency: DEFAULT_CURRENCY,
   taxRate: '0',
   payment: null,
   items: isSample
     ? [
-        { id: 1, description: 'Menu design', quantity: '1', price: '180' },
-        { id: 2, description: 'Printed menus', quantity: '40', price: '2.5' },
+        { id: 1, description: 'Menu design', quantity: '1', price: '45000' },
+        { id: 2, description: 'Printed menus', quantity: '40', price: '1500' },
       ]
     : [{ id: 1, description: '', quantity: '1', price: '' }],
 })
@@ -49,27 +49,30 @@ const newDraft = (number: string | null, isSample: boolean): Draft => ({
  * In the workspace a document is recorded before it is printed, which locks it; a receipt also
  * gets its QR code. Without a brand it shows the homepage sample, which records nothing.
  */
-export function DocumentPad({ brand: ownBrand, userId, kind = 'invoice', suggestedNumber, saved, onStartNew }: {
+export function DocumentPad({ brand: ownBrand, userId, kind = 'invoice', suggestedNumber, saved, savedReceipt, onStartNew }: {
   brand?: Brand
   userId?: string
   kind?: Kind
   suggestedNumber?: string
   /** An invoice created earlier. */
   saved?: SavedInvoice
+  /** A receipt created earlier. */
+  savedReceipt?: SavedReceipt
   /** Replaces starting a new document in place. */
   onStartNew?: () => void
 }) {
   const defaults = ownBrand ?? SAMPLE_BRAND
   const [paid, setPaid] = useState(false)
   const [printing, setPrinting] = useState(false)
-  const [photos, setPhotos] = useState<Photo[]>([])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ kind: 'error' | 'info'; text: string }>()
   const setError = (text: string | undefined) => setMessage(text ? { kind: 'error', text } : undefined)
   const [invoiceId, setInvoiceId] = useState(saved?.id) // set once the invoice is recorded
   const [askCancel, setAskCancel] = useState(false)
   // The receipt exactly as it was recorded, whatever changes in Settings afterwards.
-  const [issued, setIssued] = useState<{ qrText: string; doc: Doc; brand: Brand }>()
+  const [issued, setIssued] = useState<{ qrText: string; doc: Doc; brand: Brand } | undefined>(
+    () => savedReceipt && { qrText: verifyUrl(savedReceipt.id), doc: savedReceipt.doc, brand: ownBrand ?? NO_BRAND },
+  )
   const [draft, setDraft] = useState<Draft>(() => saved?.doc ?? newDraft(null, !ownBrand))
   const defaultNumber = suggestedNumber ?? (kind === 'receipt' ? 'REC-001' : 'INV-001')
 
@@ -125,7 +128,7 @@ export function DocumentPad({ brand: ownBrand, userId, kind = 'invoice', suggest
     if (problem) return setError(problem)
     setBusy(true)
     setError(undefined)
-    const reply = await issueReceipt(doc, number, photos, userId, invoiceId)
+    const reply = await issueReceipt(doc, number, userId, invoiceId)
     setBusy(false)
     if (reply.ok) setIssued({ qrText: verifyUrl(reply.id), doc, brand })
     else setError(reply.error)
@@ -135,8 +138,7 @@ export function DocumentPad({ brand: ownBrand, userId, kind = 'invoice', suggest
     if (onStartNew) return onStartNew()
     setError(undefined)
     setInvoiceId(undefined)
-    for (const photo of photos) URL.revokeObjectURL(photo.url)
-    setPhotos([])
+    for (const { photo } of doc.items) if (photo) URL.revokeObjectURL(photo.url)
     setPaid(false)
     setIssued(undefined)
     setDraft(newDraft(nextNumber(doc.number), false))
@@ -161,8 +163,11 @@ export function DocumentPad({ brand: ownBrand, userId, kind = 'invoice', suggest
     }
   }, [printing, number])
 
-  const photoGrid = <PhotoGrid urls={photos.map((photo) => photo.url)} />
-  const photoSection = mustIssue ? <PhotoField photos={photos} onChange={setPhotos} /> : photoGrid
+  const setPhoto = (itemId: number, photo: Photo | undefined) =>
+    setDraft((current) => ({ ...current, items: current.items.map((item) => (item.id === itemId ? { ...item, photo } : item)) }))
+  const photoField: PhotoFieldOf | undefined = mustIssue
+    ? (item, position) => <ItemPhotoField photo={item.photo} position={position} onChange={(photo) => setPhoto(item.id, photo)} onError={setError} />
+    : undefined
 
   return (
     <div className="w-full max-w-xl">
@@ -180,7 +185,7 @@ export function DocumentPad({ brand: ownBrand, userId, kind = 'invoice', suggest
               exit={{ opacity: 0, transition: { duration: 0.2, delay: 0.25 } }}
               transition={{ duration: 0.4, ease: EASE_OUT, opacity: { duration: 0.1 } }}
             >
-              <ReadOnlyDocument doc={doc} brand={brand} kind={kind} paid photos={photoSection} qrText={issued?.qrText} />
+              <ReadOnlyDocument doc={doc} brand={brand} kind={kind} paid photoField={photoField} oldPhotos={savedReceipt?.oldPhotos} qrText={issued?.qrText} />
             </motion.div>
           ) : (
             <motion.div
@@ -195,7 +200,7 @@ export function DocumentPad({ brand: ownBrand, userId, kind = 'invoice', suggest
               {invoiceId ? (
                 <ReadOnlyDocument doc={doc} brand={brand} kind={kind} paid={false} />
               ) : (
-                <DocumentEditor doc={doc} brand={brand} kind={kind} photos={isReceipt && photoSection} onChange={setDoc} />
+                <DocumentEditor doc={doc} brand={brand} kind={kind} photoField={photoField} onChange={setDoc} />
               )}
             </motion.div>
           )}
@@ -243,7 +248,7 @@ export function DocumentPad({ brand: ownBrand, userId, kind = 'invoice', suggest
       <p className="sr-only" role="status">{issued ? `Receipt ${number} was created.` : paid ? `Receipt ${number} is ready.` : ''}</p>
 
       {printing && createPortal(
-        <div data-theme="light" className="print-root text-black"><ReadOnlyDocument doc={doc} brand={brand} kind={kind} paid={isReceipt} still photos={photoGrid} qrText={issued?.qrText} /></div>,
+        <div data-theme="light" className="print-root text-black"><ReadOnlyDocument doc={doc} brand={brand} kind={kind} paid={isReceipt} still oldPhotos={savedReceipt?.oldPhotos} qrText={issued?.qrText} /></div>,
         document.body,
       )}
     </div>

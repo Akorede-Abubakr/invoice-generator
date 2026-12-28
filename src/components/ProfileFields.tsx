@@ -30,11 +30,12 @@ export function ProfileFields({ values, errors, onChange }: {
         {errors.accountType && <p id="type-error" className="mt-1.5 text-sm text-error">{errors.accountType}</p>}
       </fieldset>
 
+      <Field label="Business name" error={errors.businessName} hint="It goes on your invoices and receipts. No business name? Use your own.">
+        {(props) => <input {...props} className="control" name="organization" autoComplete="organization" maxLength={80} value={values.businessName} onChange={(e) => set({ businessName: e.target.value })} />}
+      </Field>
+
       {values.accountType === 'organization' && (
-        <div className="grid gap-5 transition-[opacity,transform] duration-200 ease-out sm:grid-cols-2 starting:-translate-y-1.5 starting:opacity-0">
-          <Field label="Organization name" error={errors.organizationName}>
-            {(props) => <input {...props} className="control" name="organization" autoComplete="organization" maxLength={80} value={values.organizationName} onChange={(e) => set({ organizationName: e.target.value })} />}
-          </Field>
+        <div className="transition-[opacity,transform] duration-200 ease-out starting:-translate-y-1.5 starting:opacity-0">
           <Field label="Number of staff" error={errors.teamSize}>
             {(props) => (
               <select {...props} className="control" value={values.teamSize} onChange={(e) => set({ teamSize: e.target.value })}>
@@ -45,10 +46,6 @@ export function ProfileFields({ values, errors, onChange }: {
           </Field>
         </div>
       )}
-
-      <Field label="Your full name" error={errors.fullName}>
-        {(props) => <input {...props} className="control" name="name" autoComplete="name" maxLength={80} value={values.fullName} onChange={(e) => set({ fullName: e.target.value })} />}
-      </Field>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Country" error={errors.country}>

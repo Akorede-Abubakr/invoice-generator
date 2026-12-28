@@ -8,8 +8,10 @@ import { DocumentPad } from '../components/DocumentPad'
 import { FormMessage } from '../components/form'
 import { Icon } from '../components/Icon'
 import { OpenInvoice } from '../components/OpenInvoice'
+import { OpenReceipt } from '../components/OpenReceipt'
 import { Overview } from '../components/Overview'
 import { ProfileForm } from '../components/ProfileForm'
+import { ReceiptList } from '../components/ReceiptList'
 import { RollCover } from '../components/RollCover'
 import { SocialLinks } from '../components/SocialLinks'
 import { ThemeToggle } from '../components/ThemeToggle'
@@ -73,7 +75,7 @@ function Profile({ user }: { user: User }) {
         <Facts
           items={[
             ['Business type', accountType === 'organization' ? 'Organization' : 'Individual'],
-            ['Contact person', organizationName && fullName],
+            ['Contact person', name === fullName ? undefined : fullName],
             ['Number of staff', teamSize],
             ['Country', place?.name],
             ['Phone', phone && internationalPhone(phone)],
@@ -197,7 +199,7 @@ export default function Dashboard({ user }: { user: User }) {
   const registered = hasProfile(user)
   const complete = registered && hasSeenBusinessStep(user)
   const brand = readBrand(user)
-  const openInvoiceId = useSearchParams()[0].get('id')
+  const openId = useSearchParams()[0].get('id')
   const overview = useOverview(path === '/dashboard', complete)
   const { lastInvoice, lastReceipt } = overview.data ?? {}
 
@@ -246,7 +248,7 @@ export default function Dashboard({ user }: { user: User }) {
           ) : !registered ? (
             <>
               <h1 className="text-4xl font-bold">Add your business details</h1>
-              <p className="mt-2 mb-8 text-lg text-muted">Your name or your organization’s goes on each invoice and receipt.</p>
+              <p className="mt-2 mb-8 text-lg text-muted">Your business name goes on each invoice and receipt.</p>
               <ProfileForm user={user} />
             </>
           ) : (
@@ -255,15 +257,16 @@ export default function Dashboard({ user }: { user: User }) {
               {path === '/dashboard/profile' && <Profile user={user} />}
               {path === '/dashboard/settings' && <Settings user={user} />}
               {/* Both stay mounted, so an unfinished document survives a visit to another tab. */}
-              {path === '/dashboard/invoice' && openInvoiceId && <OpenInvoice key={openInvoiceId} id={openInvoiceId} brand={brand} userId={user.id} />}
-              <div hidden={path !== '/dashboard/invoice' || Boolean(openInvoiceId)}>
+              {path === '/dashboard/receipts' && (openId ? <OpenReceipt key={openId} id={openId} brand={brand} userId={user.id} /> : <ReceiptList />)}
+              {path === '/dashboard/invoice' && openId && <OpenInvoice key={openId} id={openId} brand={brand} userId={user.id} />}
+              <div hidden={path !== '/dashboard/invoice' || Boolean(openId)}>
                 <h1 className="text-4xl font-bold">New invoice</h1>
                 <p className="mt-2 max-w-[60ch] text-lg text-muted">Once created, it’s counted on your dashboard and stays there until you mark it as paid.</p>
                 <div className="mt-10"><DocumentPad brand={brand} userId={user.id} suggestedNumber={lastInvoice ? nextNumber(lastInvoice) : undefined} /></div>
               </div>
               <div hidden={path !== '/dashboard/receipt'}>
                 <h1 className="text-4xl font-bold">New receipt</h1>
-                <p className="mt-2 max-w-[60ch] text-lg text-muted">For a customer who has already paid. It gets a QR code they can scan to check that it came from you. Print it, or save it as a PDF, before you leave your workspace.</p>
+                <p className="mt-2 max-w-[60ch] text-lg text-muted">For a customer who has already paid. It gets a QR code they can scan to check that it came from you. You can add a photo to each item.</p>
                 <div className="mt-10"><DocumentPad brand={brand} userId={user.id} kind="receipt" suggestedNumber={lastReceipt ? nextNumber(lastReceipt) : undefined} /></div>
               </div>
             </>

@@ -14,7 +14,7 @@ export function UserMenu({ user }: { user: User }) {
 
   const email = user.email ?? ''
   const { fullName, avatarUrl, accountType, organizationName, phone } = readUser(user)
-  const name = fullName ?? (email || 'Account')
+  const name = fullName ?? organizationName ?? (email || 'Account')
   const providers = (user.app_metadata.providers as string[] | undefined) ?? ['email']
 
   useEffect(() => {
@@ -55,8 +55,8 @@ export function UserMenu({ user }: { user: User }) {
         <div className="absolute top-full right-0 z-10 mt-2 grid w-[min(20rem,calc(100vw-2.5rem))] origin-top-right gap-4 rounded-xl bg-surface ring-1 ring-line p-5 shadow-[0_12px_32px_-8px_rgb(7_35_28/0.35)] transition-[opacity,transform] duration-150 ease-out starting:scale-95 starting:opacity-0" id="user-panel">
           <div className="grid wrap-anywhere">
             <strong>{name}</strong>
-            {fullName && email && <span>{email}</span>}
-            {organizationName && <span>{organizationName}</span>}
+            {email && name !== email && <span>{email}</span>}
+            {organizationName && name !== organizationName && <span>{organizationName}</span>}
           </div>
           <dl className="grid gap-2 border-t border-line pt-4 text-sm [&_dd]:text-right [&_div]:flex [&_div]:justify-between [&_div]:gap-4 [&_dt]:text-muted">
             {accountType && (

@@ -5,15 +5,15 @@ import { PageIntro } from '../components/PageIntro'
 
 const ROWS = [
   ['Choose this if', 'You work for yourself', 'You have staff'],
-  ['Name on your documents', 'Your own name', 'Your organization’s name'],
-  ['We ask for', 'Name, country, phone number', 'The same, plus organization name and number of staff'],
+  ['Name on your documents', 'Your business name, or your own', 'Your organization’s name'],
+  ['We ask for', 'Business name, country, phone number', 'The same, plus number of staff'],
   ['For example', 'Freelancer, market trader, tutor, repairer', 'Shop, agency, clinic, school, charity'],
 ]
 
 export default function Business({ user }: { user?: User }) {
   return (
     <>
-      <PageIntro title="For one person or a whole team">You choose when you register. It decides which name your customers see on each invoice and receipt.</PageIntro>
+      <PageIntro title="For one person or a whole team">You choose when you register. Either way, your business name goes on each invoice and receipt.</PageIntro>
       <section className="shell py-14 sm:py-20">
         <h2 className="text-3xl font-bold sm:text-4xl">Individual or organization?</h2>
         {/* Below sm each row stacks, with the column name repeated beside its value. */}

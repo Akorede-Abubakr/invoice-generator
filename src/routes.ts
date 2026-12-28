@@ -13,6 +13,7 @@ export const PAGE_TITLES = {
   '/dashboard/profile': 'Your profile',
   '/dashboard/invoice': 'New invoice',
   '/dashboard/receipt': 'New receipt',
+  '/dashboard/receipts': 'All receipts',
   '/dashboard/settings': 'Settings',
 } as const
 

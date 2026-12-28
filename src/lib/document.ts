@@ -1,4 +1,7 @@
-export type Item = { id: number; description: string; quantity: string; price: string }
+/** A product photo. While a receipt is being written it has a `blob`, and a `path` once uploaded. */
+export type Photo = { url: string; blob?: Blob; path?: string }
+
+export type Item = { id: number; description: string; quantity: string; price: string; photo?: Photo }
 
 export type Doc = {
   number: string
@@ -15,7 +18,8 @@ export type Doc = {
   items: Item[]
 }
 
-export const CURRENCIES = ['USD', 'EUR', 'GBP', 'NGN', 'GHS', 'KES', 'ZAR', 'INR', 'CAD', 'AUD']
+export const DEFAULT_CURRENCY = 'NGN'
+export const CURRENCIES = [DEFAULT_CURRENCY, 'USD', 'EUR', 'GBP', 'GHS', 'KES', 'ZAR', 'INR', 'CAD', 'AUD']
 export const METHODS = ['Bank transfer', 'Card', 'Cash', 'Mobile money', 'Cheque']
 
 export const isoDate = (daysAhead = 0) => {
@@ -30,9 +34,9 @@ export const showDate = (iso: string) =>
 
 export const amount = (value: string) => Math.max(0, Number(value) || 0)
 const round = (value: number) => Math.round(value * 100) / 100
-export const lineTotal = (item: Item) => round(amount(item.quantity) * amount(item.price))
+export const lineTotal = (item: Pick<Item, 'quantity' | 'price'>) => round(amount(item.quantity) * amount(item.price))
 
-export function totals(doc: Pick<Doc, 'items' | 'taxRate'>) {
+export function totals(doc: Pick<Doc, 'taxRate'> & { items: Pick<Item, 'quantity' | 'price'>[] }) {
   const subtotal = round(doc.items.reduce((sum, item) => sum + lineTotal(item), 0))
   const tax = round((subtotal * amount(doc.taxRate)) / 100)
   return { subtotal, tax, total: round(subtotal + tax) }

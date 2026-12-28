@@ -48,7 +48,7 @@ export default function Home() {
       <section className="grid md:grid-cols-[1fr_1.3fr]">
         <div className="border-t border-line bg-page px-5 py-14 sm:px-8 md:py-20 md:pl-[max(2rem,calc((100vw-72rem)/2+2rem))]">
           <h2 className="text-3xl font-bold">On your own</h2>
-          <p className="mt-3 max-w-[38ch] text-lg">Freelancers, traders, tutors, repairers. Register as an individual and invoice under your own name.</p>
+          <p className="mt-3 max-w-[38ch] text-lg">Freelancers, traders, tutors, repairers. Register as an individual and invoice under your business name, or your own.</p>
           <Link to="/register?type=individual" className="text-link mt-6 inline-block py-2 text-brand">Register as an individual</Link>
         </div>
         <div className="bg-band-rose px-5 py-14 sm:px-8 md:py-20 md:pl-14">
